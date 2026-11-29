@@ -1573,10 +1573,16 @@ function presenceMula() {
       presenceRender();
     })
     .subscribe(async status => {
-      if (status === 'SUBSCRIBED') {
-        try { await presenceCh.track({user_id: me.user_id, nama: me.nama, masa: Date.now()}); } catch (_) {}
-      }
+      if (status === 'SUBSCRIBED') presenceTrack();
     });
+}
+async function presenceTrack() { // tanda "online"
+  if (!presenceCh || !me) return;
+  try { await presenceCh.track({user_id: me.user_id, nama: me.nama, masa: Date.now()}); } catch (_) {}
+}
+async function presenceUntrack() { // buang tanda "online" bila app ditinggalkan (Android kekalkan sambungan di latar)
+  if (!presenceCh) return;
+  try { await presenceCh.untrack(); } catch (_) {}
 }
 
 // ===== Last Online =====
@@ -1597,8 +1603,16 @@ function lastOnlineMula() {
   setInterval(() => { if (!document.hidden) lastOnlineKemas().then(lastOnlineMuat); }, 60000);
   document.addEventListener('visibilitychange', () => {
     const simpan = lastOnlineKemas(); // rekod bila app dibuka atau ditinggalkan
-    if (!document.hidden) simpan.then(lastOnlineMuat);
+    if (document.hidden) {
+      lastOn[me.id] = Date.now();
+      presenceUntrack();
+    } else {
+      presenceTrack();
+      simpan.then(lastOnlineMuat);
+    }
   });
+  window.addEventListener('pagehide', () => { lastOnlineKemas(); presenceUntrack(); });
+  window.addEventListener('pageshow', e => { if (e.persisted) { presenceTrack(); lastOnlineKemas().then(lastOnlineMuat); } });
 }
 function teksLastOnline(t) {
   if (!t) return 'Belum ada rekod';
