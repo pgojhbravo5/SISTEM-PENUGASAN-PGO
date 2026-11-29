@@ -811,8 +811,8 @@ const KAMUS_EN = [
   ['Rujukan ikut bilangan bertugas', 'Reference by number on duty'], ['Bilangan anggota bertugas', 'Number of members on duty'],
   ['Stesen', 'Station'], ['Kritikal', 'Critical'], ['Ditutup', 'Closed'], ['Kerja sendiri', 'Own duties'], ['Rehat', 'Break'], ['Makan', 'Meal'], ['Ganti {0}', 'Cover {0}'],
   ['Waktu kritikal', 'Critical time'], ['Bukan waktu kritikal', 'Not critical time'], ['{0} · selesai', '{0} · done'], ['{0} · sekarang', '{0} · now'], ['Tiada slot rehat', 'No break slots'],
-  ['Semua 5 stesen beroperasi. Stesen MERS 2 mempunyai tugas tersendiri dan tidak menggantikan stesen lain. Apabila seorang anggota berehat, baki 4 orang masih mencukupi.', 'All 5 stations are operating. Station MERS 2 has its own duties and does not cover other stations. When one member is on break, the remaining 4 are still enough.'],
-  ['Stesen MERS 2 ditutup. Apabila seorang anggota berehat, baki 3 orang masih memenuhi minimum 3 orang. Tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.', 'Station MERS 2 is closed. When one member is on break, the remaining 3 still meet the minimum of 3. Station RT takes over the MERS 2 duties.'],
+  ['Semua 5 stesen beroperasi. Stesen MERS 2 mempunyai tugas tersendiri dan tidak menggantikan stesen lain. Dua anggota boleh berehat atau makan serentak kerana baki 3 orang masih memenuhi minimum 3 orang. PGO dan MERS 1 berehat malam selepas waktu kritikal tamat, supaya laporan penuh sudah diserahkan.', 'All 5 stations are operating. Station MERS 2 has its own duties and does not cover other stations. Two members may take a break or meal at the same time because the remaining 3 still meet the minimum of 3. PGO and MERS 1 take their night break after their critical time ends, so the full report has already been handed over.'],
+  ['Stesen MERS 2 ditutup. Rehat dan makan dibuat seorang demi seorang supaya baki 3 orang sentiasa memenuhi minimum 3 orang. Tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.', 'Station MERS 2 is closed. Breaks and meals are taken one member at a time so the remaining 3 always meet the minimum of 3. Station RT takes over the MERS 2 duties.'],
   ['Stesen SPI dan MERS 2 ditutup. Rehat memerlukan anggota pengganti atau anggota sedia kerana baki 2 orang tidak memenuhi minimum 3 orang. Tugas di Stesen SPI akan diambil alih oleh Stesen RT dan PGO, manakala tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.', 'Stations SPI and MERS 2 are closed. Breaks need a relief or standby member because the remaining 2 do not meet the minimum of 3. Stations RT and PGO take over the SPI duties, while Station RT takes over the MERS 2 duties.'],
   // Log
   ['Log terkini', 'Recent log'], ['Cetak PDF', 'Print PDF'], ['Tapis jenis log', 'Filter log type'], ['Tapis anggota', 'Filter member'], ['Tapis stesen', 'Filter station'],
@@ -1685,22 +1685,54 @@ function ingatan() { // peringatan 15 minit sebelum pertukaran syif
 }
 // ===== Stesen dan jadual rehat (tetap ikut stesen) =====
 // 5 orang: semua stesen jalan, MERS 2 ada kerja sendiri (tidak ganti). 4 orang: MERS 2 tutup. 3 orang: SPI juga tutup.
-const REHAT = {
-  Siang: {
-    'RT': [['Rehat', '1000', '1030'], ['Makan', '1200', '1300']],
-    'PGO': [['Rehat', '1030', '1100'], ['Makan', '1300', '1400']],
-    'SPI': [['Rehat', '1100', '1130'], ['Makan', '1400', '1500']],
-    'MERS 1': [['Rehat', '1130', '1200'], ['Makan', '1500', '1600']],
-    'MERS 2': [['Makan', '1600', '1700'], ['Rehat', '1700', '1730']]
+const REHAT_N = {
+  // 5 orang: 2 orang boleh keluar serentak (baki 3). PGO & MERS 1 rehat malam selepas kritikal tamat (laporan penuh sudah diserah)
+  5: {
+    Siang: {
+      'RT': [['Rehat', '1000', '1030'], ['Makan', '1200', '1300']],
+      'PGO': [['Rehat', '1030', '1100'], ['Makan', '1200', '1300']],
+      'SPI': [['Rehat', '1100', '1130'], ['Makan', '1300', '1400']],
+      'MERS 1': [['Rehat', '1130', '1200'], ['Makan', '1400', '1500']],
+      'MERS 2': [['Makan', '1300', '1400'], ['Rehat', '1700', '1730']]
+    },
+    Malam: {
+      'PGO': [['Makan', '2030', '2100'], ['Rehat', '0630', '0745']],
+      'SPI': [['Makan', '2100', '2130'], ['Rehat', '0200', '0330']],
+      'MERS 1': [['Makan', '2130', '2200'], ['Rehat', '0600', '0730']],
+      'RT': [['Makan', '2200', '2230'], ['Rehat', '0330', '0500']],
+      'MERS 2': [['Makan', '2230', '2300'], ['Rehat', '0030', '0200']]
+    }
   },
-  Malam: {
-    'PGO': [['Makan', '2030', '2100'], ['Rehat', '0030', '0200']],
-    'SPI': [['Makan', '2100', '2130'], ['Rehat', '0200', '0330']],
-    'MERS 1': [['Makan', '2130', '2200'], ['Rehat', '2300', '0030']],
-    'RT': [['Makan', '2200', '2230'], ['Rehat', '0330', '0500']],
-    'MERS 2': [['Makan', '2230', '2300'], ['Rehat', '0500', '0630']]
+  // 4 orang (MERS 2 tutup): seorang demi seorang
+  4: {
+    Siang: {
+      'RT': [['Rehat', '1000', '1030'], ['Makan', '1200', '1300']],
+      'PGO': [['Rehat', '1030', '1100'], ['Makan', '1300', '1400']],
+      'SPI': [['Rehat', '1100', '1130'], ['Makan', '1400', '1500']],
+      'MERS 1': [['Rehat', '1130', '1200'], ['Makan', '1500', '1600']]
+    },
+    Malam: {
+      'PGO': [['Makan', '2030', '2100'], ['Rehat', '0030', '0200']],
+      'SPI': [['Makan', '2100', '2130'], ['Rehat', '0200', '0330']],
+      'MERS 1': [['Makan', '2130', '2200'], ['Rehat', '0600', '0700']],
+      'RT': [['Makan', '2200', '2230'], ['Rehat', '0330', '0500']]
+    }
+  },
+  // 3 orang (SPI & MERS 2 tutup): perlu relief / standby. Meal siang dirapatkan; MERS 1 malam 06:00-07:30; PGO malam 01:30-03:30
+  3: {
+    Siang: {
+      'RT': [['Rehat', '1000', '1030'], ['Makan', '1200', '1300']],
+      'PGO': [['Rehat', '1030', '1100'], ['Makan', '1300', '1400']],
+      'MERS 1': [['Rehat', '1130', '1200'], ['Makan', '1400', '1500']]
+    },
+    Malam: {
+      'PGO': [['Makan', '2030', '2100'], ['Rehat', '0130', '0330']],
+      'MERS 1': [['Makan', '2130', '2200'], ['Rehat', '0600', '0730']],
+      'RT': [['Makan', '2200', '2230'], ['Rehat', '0330', '0500']]
+    }
   }
 };
+const rehatN = n => REHAT_N[n >= 5 ? 5 : n === 4 ? 4 : 3];
 const KRITIKAL = {
   'PGO': ['1530-1600', '2330-0030', '0530-0630'],
   'SPI': ['1800-2000', '0600-0800'],
@@ -1740,7 +1772,7 @@ function pilihanStesen() { // senarai pilihan: stesen yang sudah diambil orang l
 }
 
 function slotSaya(st, p, jenis, mula) {
-  const r = (REHAT[jenis][st] || []).map(x => x.slice());
+  const r = (rehatN(p.ons.length)[jenis][st] || []).map(x => x.slice());
   return r.map(([j, a, b]) => { const [s, e] = slotTs(mula, jenis, a, b); return {j, a, b, s, e}; }).sort((x, y) => x.s - y.s);
 }
 
@@ -1802,8 +1834,8 @@ const IKON_SESI = {
 
 // ===== Rujukan ikut bilangan bertugas (penapis 5 / 4 / 3 orang) =====
 const NOTA_N = {
-  5: 'Semua 5 stesen beroperasi. Stesen MERS 2 mempunyai tugas tersendiri dan tidak menggantikan stesen lain. Apabila seorang anggota berehat, baki 4 orang masih mencukupi.',
-  4: 'Stesen MERS 2 ditutup. Apabila seorang anggota berehat, baki 3 orang masih memenuhi minimum 3 orang. Tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.',
+  5: 'Semua 5 stesen beroperasi. Stesen MERS 2 mempunyai tugas tersendiri dan tidak menggantikan stesen lain. Dua anggota boleh berehat atau makan serentak kerana baki 3 orang masih memenuhi minimum 3 orang. PGO dan MERS 1 berehat malam selepas waktu kritikal tamat, supaya laporan penuh sudah diserahkan.',
+  4: 'Stesen MERS 2 ditutup. Rehat dan makan dibuat seorang demi seorang supaya baki 3 orang sentiasa memenuhi minimum 3 orang. Tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.',
   3: 'Stesen SPI dan MERS 2 ditutup. Rehat memerlukan anggota pengganti atau anggota sedia kerana baki 2 orang tidak memenuhi minimum 3 orang. Tugas di Stesen SPI akan diambil alih oleh Stesen RT dan PGO, manakala tugas di Stesen MERS 2 akan diambil alih oleh Stesen RT.'
 };
 let nRuj = 5;
@@ -1819,7 +1851,7 @@ function rujukanN(n) {
       if (!buka.includes(s)) return `<tr><td>${s}</td><td colspan="3" class="mut">Ditutup</td></tr>`;
       const kr = KRITIKAL[s].filter(w => dalamSlot(jenis, mnt(w.slice(0, 4))));
       return `<tr><td>${s}</td><td class="k">${kr.map(w => jf(w.slice(0, 4)) + '–' + jf(w.slice(5))).join('<br>') || '<span class="mut">' + (s === 'MERS 2' ? 'Kerja sendiri' : '-') + '</span>'}</td>` +
-        REHAT[jenis][s].map(([nm, a, b]) => `<td class="${nm.toLowerCase()}"><small>${nm}</small>${jf(a)}–${jf(b)}</td>`).join('') + '</tr>';
+        rehatN(n)[jenis][s].map(([nm, a, b]) => `<td class="${nm.toLowerCase()}"><small>${nm}</small>${jf(a)}–${jf(b)}</td>`).join('') + '</tr>';
     }).join('') + '</table>';
     return h;
   };
