@@ -1643,7 +1643,7 @@ function presenceRender() {
     const l = last[a.id], dalam = l && l.jenis === 'IN';
     const avClass = status === 'online' ? 'in' : status === 'offline' ? 'out' : 'off';
     if (status === 'online') lastOn[a.id] = Date.now();
-    const lo = status === 'noid' ? '' : `<small class="lo">Last online: <span>${status === 'online' ? 'Online sekarang' : teksLastOnline(Math.max(lastOn[a.id] || 0, last[a.id] ? masaTs(last[a.id]) : 0))}</span></small>`;
+    const lo = status === 'noid' ? '' : `<small class="lo">Last online: <span>${status === 'online' ? 'Online sekarang' : teksLastOnline(lastOn[a.id])}</span></small>`;
     return `<li class="lg">
       <span class="av sm ${avClass}">${(a.kod || a.nama || '').slice(0, 3)}</span>
       <div class="who"><b>${a.nama}</b><span class="mut">${a.kod || '-'}${dalam ? ' · ' + (l.stesen || '-') : ''}</span>${lo}</div>
