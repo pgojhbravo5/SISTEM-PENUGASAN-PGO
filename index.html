@@ -1587,10 +1587,16 @@ async function presenceUntrack() { // buang tanda "online" bila app ditinggalkan
 
 // ===== Last Online =====
 let lastOn = {}; // id anggota -> masa terakhir online
+let lastOnRalat = ''; // mesej ralat muat last_online (untuk semakan)
 async function lastOnlineMuat() {
   const {data, error} = await db.from('last_online').select('anggota_id, masa');
-  if (error) return console.warn('Last online:', error.message);
-  (data || []).forEach(x => lastOn[x.anggota_id] = Math.max(lastOn[x.anggota_id] || 0, new Date(x.masa).getTime()));
+  if (error) { lastOnRalat = error.message; console.warn('Last online:', error.message); return presenceRender(); }
+  lastOnRalat = '';
+  (data || []).forEach(x => {
+    // format selamat untuk semua pelayar (mikrosaat dan +00 boleh gagal di sesetengah peranti)
+    const t = new Date(String(x.masa).replace(' ', 'T').replace(/(\.\d{3})\d+/, '$1').replace(/([+-]\d\d)$/, '$1:00')).getTime();
+    if (!isNaN(t)) lastOn[x.anggota_id] = Math.max(lastOn[x.anggota_id] || 0, t);
+  });
   presenceRender();
 }
 async function lastOnlineKemas() { // rekod masa saya
@@ -1643,7 +1649,7 @@ function presenceRender() {
     const l = last[a.id], dalam = l && l.jenis === 'IN';
     const avClass = status === 'online' ? 'in' : status === 'offline' ? 'out' : 'off';
     if (status === 'online') lastOn[a.id] = Date.now();
-    const lo = status === 'noid' ? '' : `<small class="lo">Last online: <span>${status === 'online' ? 'Online sekarang' : teksLastOnline(lastOn[a.id])}</span></small>`;
+    const lo = status === 'noid' ? '' : `<small class="lo">Last online: <span>${status === 'online' ? 'Online sekarang' : (lastOnRalat && !lastOn[a.id] ? 'Ralat: ' + lastOnRalat : teksLastOnline(lastOn[a.id]))}</span></small>`;
     return `<li class="lg">
       <span class="av sm ${avClass}">${(a.kod || a.nama || '').slice(0, 3)}</span>
       <div class="who"><b>${a.nama}</b><span class="mut">${a.kod || '-'}${dalam ? ' · ' + (l.stesen || '-') : ''}</span>${lo}</div>
