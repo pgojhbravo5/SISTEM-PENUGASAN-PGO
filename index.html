@@ -1589,7 +1589,8 @@ async function presenceUntrack() { // buang tanda "online" bila app ditinggalkan
 let lastOn = {}; // id anggota -> masa terakhir online
 let lastOnRalat = ''; // mesej ralat muat last_online (untuk semakan)
 async function lastOnlineMuat() {
-  const {data, error} = await db.from('last_online').select('anggota_id, masa');
+  let {data, error} = await db.rpc('ambil_last_online'); // tidak terikat policy RLS
+  if (error) ({data, error} = await db.from('last_online').select('anggota_id, masa'));
   if (error) { lastOnRalat = error.message; console.warn('Last online:', error.message); return presenceRender(); }
   lastOnRalat = '';
   (data || []).forEach(x => {
