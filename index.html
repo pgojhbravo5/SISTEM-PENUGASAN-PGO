@@ -752,6 +752,7 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
       <button data-m="minggu">7 hari</button>
     </div>
     <div id="peta"></div>
+    <p id="petaTiada" class="bad" style="margin:8px 0 0;font-size:.85rem"></p>
     <p class="mut" style="margin:8px 0 0">Hijau = sedang bertugas, kelabu = sudah Punch Out. Bulatan merah = kawasan Ibu Pejabat.</p>
   </div>
 </section>
@@ -964,6 +965,7 @@ const KAMUS_EN = [
   ['Sesi ini sudah disemak', 'This session has already been reviewed'],
   ['Masa Punch Out di luar julat sesi', 'Punch Out time is outside the session range'],
   ['Masa Punch Out tidak dapat disimpan. Semak trigger pada jadual punch', 'Punch Out time could not be saved. Check triggers on the punch table'],
+  ['Bertugas tetapi belum ada lokasi: {0}', 'On duty but no location yet: {0}'],
   ['Selamat pagi', 'Good morning'], ['Selamat tengah hari', 'Good afternoon'], ['Selamat petang', 'Good afternoon'], ['Selamat malam', 'Good evening']
 ];
 
@@ -1499,11 +1501,28 @@ function geoPantau() { // dipanggil dari render()
       if (c.accuracy > GEO.ketepatanMaks) return;
       const j = jarakM(c.latitude, c.longitude, GEO.lat, GEO.lng);
       geoLuar = j > GEO.radius ? geoLuar + 1 : 0;
+      if (j <= GEO.radius) isiLokasi(c);
       if (geoLuar >= GEO.keluarSahkan) geoAutoOut(j);
     }, () => {}, {enableHighAccuracy: true, maximumAge: 10000, timeout: 30000});
   } else if (!dalam && geoWatch !== null) {
     navigator.geolocation.clearWatch(geoWatch); geoWatch = null; geoLuar = 0;
   }
+}
+// Sesi semasa sudah ada lokasi?
+function adaLokasiSesi(id) {
+  const t = tempohTugas(id);
+  return !!t && logs.some(x => x.anggota_id === id && x.jenis === 'IN' && x.lat != null && x.lng != null && masaTs(x) >= t.mula);
+}
+let lokasiDicuba = null; // satu cubaan bagi setiap sesi
+async function isiLokasi(c) { // Punch In tanpa lokasi: simpan lokasi semasa (perlu lokasi_peta.sql)
+  const t = me && tempohTugas(me.id);
+  if (!t || t.tamat || lokasiDicuba === t.mula || adaLokasiSesi(me.id)) return;
+  lokasiDicuba = t.mula;
+  try {
+    const {data, error} = await db.rpc('isi_lokasi', {p_lat: c.latitude, p_lng: c.longitude, p_ketepatan: Math.round(c.accuracy)});
+    if (error) return console.warn('isi_lokasi:', error.message);
+    if (data) await load();
+  } catch (e) { console.warn('isi_lokasi:', e); }
 }
 async function geoAutoOut(j) {
   if (geoSedangOut || sibuk) return;
@@ -1546,6 +1565,7 @@ function petaRender(muat) {
     if (!a) return;
     const dlm = !!(last[a.id] && last[a.id].jenis === 'IN');
     if (petaMod === 'on' && !dlm) return;
+    if (dlm && !adaLokasiSesi(a.id)) return; // jangan papar lokasi sesi lama sebagai lokasi sekarang
     const ic = L.divIcon({className: '', html: `<div class="pm ${dlm ? 'in' : 'off'}">${esc((a.kod || a.nama || '').slice(0, 3))}</div>`, iconSize: [34, 34], iconAnchor: [17, 17]});
     L.marker([x.lat, x.lng], {icon: ic})
       .bindPopup(`<b>${esc(a.nama)}</b><br>${esc(a.kod || '')} · ${esc(x.stesen || '-')}<br>Punch In ${esc(fmt(x.masa))}${dlm ? '' : '<br>(sudah Punch Out)'}`)
@@ -1553,6 +1573,9 @@ function petaRender(muat) {
     pts.push([x.lat, x.lng]);
   });
   $('#petaCnt').textContent = pts.length + ' lokasi';
+  const tiada = anggota.filter(a => last[a.id] && last[a.id].jenis === 'IN' && !adaLokasiSesi(a.id))
+    .map(a => `${a.kod || a.nama} (${last[a.id].stesen || '-'})`);
+  $('#petaTiada').textContent = tiada.length ? `Bertugas tetapi belum ada lokasi: ${tiada.join(', ')}` : '';
   if (muat && pts.length) peta.fitBounds(pts, {padding: [40, 40], maxZoom: 17});
 }
 document.querySelectorAll('#segPeta button').forEach(b => b.onclick = () => {
