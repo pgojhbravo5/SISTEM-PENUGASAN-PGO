@@ -2071,7 +2071,7 @@ function bebanKerja() {
   if (!a) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const now = Date.now();
-  const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5 * (10 / 12); // 12 jam punch tolak 2 jam rehat = 10 jam kerja
+  const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5; // ikut masa punch sebenar (rehat terkeluar bila Punch Out/In)
   const mgu = jam / 30 * 7, std = 40 * 52 / 12;
   const BM = [['Penuh masa (40 jam/minggu)', 40], ['45 jam/minggu', 45], ['Ambang WHO/ILO (55 jam/minggu)', 55], ['Beban berat (60 jam/minggu)', 60], ['Beban melampau (80 jam/minggu)', 80]]
     .map(([n, h]) => [n, h * 52 / 12]);
@@ -2087,7 +2087,7 @@ function bebanKerja() {
     ${BM.map(([n, v]) => bar(n, v)).join('')}
     ${bar('Anggaran beban anda', jam, kls)}
     <p class="nt ${rs[0]}"><b>${rs[1]}</b><br>${rs[2]}</p>
-    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran jam kerja bersih daripada log punch 30 hari terakhir (12 jam punch ditolak 2 jam rehat = 10 jam/syif).${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>
+    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran jam kerja daripada log punch 30 hari terakhir (12 jam/syif; waktu rehat tidak ditolak automatik, hanya terkeluar jika Punch Out dan Punch In semula).${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>
     <p class="mut" style="font-size:.72rem;margin:6px 0 0">Angka risiko ialah purata kajian populasi bagi pendedahan berpanjangan, bukan ramalan untuk individu, dan anggaran di sini hanya berdasarkan 30 hari. Sumber: <a href="https://www.who.int/news/item/17-05-2021-long-working-hours-increasing-deaths-from-heart-disease-and-stroke-who-ilo" target="_blank" rel="noopener">WHO/ILO 2021</a> · <a href="https://doi.org/10.1016/j.envint.2021.106595" target="_blank" rel="noopener">Environment International 154:106595</a></p>`;
 }
 
