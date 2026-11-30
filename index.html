@@ -94,6 +94,14 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-betw
 .chip:empty{display:none}
 .chip.on,.chip.g{background:rgba(26,127,75,.16);color:var(--ok);border-color:transparent}
 .chip.k{background:rgba(198,40,40,.14);color:var(--bad);border-color:transparent}
+#beban .bk{margin:9px 0}
+#beban .bt{display:flex;justify-content:space-between;font-size:.82rem;margin-bottom:4px}
+#beban .bb{height:8px;border-radius:999px;background:var(--ln);overflow:hidden}
+#beban .bb i{display:block;height:100%;border-radius:999px;background:var(--mut);opacity:.55}
+#beban .bb i.me{opacity:1;background:var(--ok)}
+#beban .bb i.me.w{background:var(--c-makan)}
+#beban .bb i.me.x{background:var(--bad)}
+#beban .nt{font-size:.8rem;margin:10px 0 0;padding:9px 11px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
 .chip.wt{background:rgba(230,160,40,.18);color:var(--c-makan);border-color:transparent}
 .row button{flex:1}
 .slot2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -643,6 +651,7 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
     </div>
     <div class="sb"><span id="logCnt" class="mut"></span><a href="#" id="fReset" class="keluar">Set semula</a></div>
     <div id="logScore" class="lscore"></div>
+    <div id="beban" class="ds" style="display:none;margin:0 0 10px"></div>
     <button type="button" id="bTogLog" class="tog-log" aria-expanded="true">Sembunyikan log ▲</button>
     <ul id="log"></ul>
   </div>
@@ -1234,6 +1243,8 @@ const sesiAll = [], bukaAng = {};
   $('#logScore').querySelectorAll('[data-aid]').forEach(b => b.onclick = () => { fAng = fAng === b.dataset.aid ? '' : b.dataset.aid; render(); });
   $('#logScore').querySelectorAll('[data-skt]').forEach(b => b.onclick = () => { window._skorTab = b.dataset.skt; render(); });
   $('#logScore').querySelectorAll('[data-lg]').forEach(b => b.onclick = () => { const o = window._lgOff = window._lgOff || {}; o[b.dataset.lg] = !o[b.dataset.lg]; render(); });
+
+  try { bebanKerja(); } catch (e) { console.warn('bebanKerja:', e); $('#beban').style.display = 'none'; }
 
   // Senarai log: Punch In (kiri) | Punch Out (kanan) | Masa log (hujung kanan)
   $('#log').innerHTML = (logPrintAll ? sesiTapis : sesiTapis.slice(0, 50)).map(s => {
@@ -2050,6 +2061,27 @@ function aiSesi(id) { // pasangan IN→OUT; 'Tukar stesen' tidak memulakan sesi 
   if (buka !== null) out.push({m: buka, t: Date.now(), jalan: true});
   return out;
 }
+function bebanKerja() {
+  const el = $('#beban');
+  const a = fAng ? anggota.find(x => String(x.id) === fAng) : me;
+  if (!a) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const now = Date.now();
+  const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5;
+  const mgu = jam / 30 * 7, std = 40 * 52 / 12;
+  const BM = [['Penuh masa (40 jam/minggu)', 40], ['45 jam/minggu', 45], ['Beban berat (60 jam/minggu)', 60], ['Beban melampau (80 jam/minggu)', 80]]
+    .map(([n, h]) => [n, h * 52 / 12]);
+  const maks = Math.max(jam, ...BM.map(x => x[1]));
+  const bar = (n, v, c) => `<div class="bk"><div class="bt"><span>${n}</span><b>${Math.round(v)} jam</b></div><div class="bb"><i class="${c || ''}" style="width:${v / maks * 100}%"></i></div></div>`;
+  const kls = mgu >= 55 ? 'me x' : mgu > 48 ? 'me w' : 'me';
+  el.innerHTML = `<div class="ds-hd"><b>Beban kerja 30 hari</b><span>${a.kod || a.nama}</span></div>
+    <p class="mut" style="margin:0 0 6px">Setara <b>${mgu.toFixed(0)} jam/minggu</b> · <b>${(jam / std).toFixed(1)}×</b> pekerja penuh masa</p>
+    ${BM.map(([n, v]) => bar(n, v)).join('')}
+    ${bar('Anggaran beban anda', jam, kls)}
+    ${mgu >= 55 ? '<p class="nt">Menurut kajian WHO dan ILO, bekerja 55 jam atau lebih seminggu dikaitkan dengan risiko strok 35% lebih tinggi, penyakit jantung iskemia 17% lebih tinggi, dan risiko kematian pramatang.</p>' : ''}
+    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran daripada log punch 30 hari terakhir.${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>`;
+}
+
 function aiMasaStesen(id) { // jumlah masa mengikut stesen
   const arr = logs.filter(x => x.anggota_id === id).map(x => ({j: x.jenis, t: new Date(x.masa).getTime(), s: x.stesen})).sort((a, b) => a.t - b.t);
   const m = {};
