@@ -102,6 +102,10 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-betw
 #beban .bb i.me.w{background:var(--c-makan)}
 #beban .bb i.me.x{background:var(--bad)}
 #beban .nt{font-size:.8rem;margin:10px 0 0;padding:9px 11px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
+#beban .nt.ok{border-color:var(--ok)}
+#beban .nt.w{border-color:var(--c-makan)}
+#beban .nt.x{border-color:var(--bad)}
+#beban a{color:var(--pri)}
 .chip.wt{background:rgba(230,160,40,.18);color:var(--c-makan);border-color:transparent}
 .row button{flex:1}
 .slot2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -2069,17 +2073,22 @@ function bebanKerja() {
   const now = Date.now();
   const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5 * (10 / 12); // 12 jam punch tolak 2 jam rehat = 10 jam kerja
   const mgu = jam / 30 * 7, std = 40 * 52 / 12;
-  const BM = [['Penuh masa (40 jam/minggu)', 40], ['45 jam/minggu', 45], ['Beban berat (60 jam/minggu)', 60], ['Beban melampau (80 jam/minggu)', 80]]
+  const BM = [['Penuh masa (40 jam/minggu)', 40], ['45 jam/minggu', 45], ['Ambang WHO/ILO (55 jam/minggu)', 55], ['Beban berat (60 jam/minggu)', 60], ['Beban melampau (80 jam/minggu)', 80]]
     .map(([n, h]) => [n, h * 52 / 12]);
   const maks = Math.max(jam, ...BM.map(x => x[1]));
   const bar = (n, v, c) => `<div class="bk"><div class="bt"><span>${n}</span><b>${Math.round(v)} jam</b></div><div class="bb"><i class="${c || ''}" style="width:${v / maks * 100}%"></i></div></div>`;
   const kls = mgu >= 55 ? 'me x' : mgu > 48 ? 'me w' : 'me';
-  el.innerHTML = `<div class="ds-hd"><b>Beban kerja 30 hari</b><span>${a.kod || a.nama}</span></div>
+  const rs = mgu >= 55 ? ['x', 'Jam kerja panjang (55 jam/minggu atau lebih)', 'Berbanding 35–40 jam/minggu, WHO/ILO menganggar risiko strok 35% lebih tinggi dan risiko penyakit jantung iskemia 17% lebih tinggi.']
+    : mgu > 48 ? ['w', 'Menghampiri ambang (49–54 jam/minggu)', 'Belum mencapai 55 jam/minggu, tetapi hampir dengan ambang jam kerja panjang WHO/ILO. Angka risiko WHO/ILO yang dipetik hanya untuk 55 jam/minggu atau lebih.']
+    : mgu > 40 ? ['w', 'Lebih masa (41–48 jam/minggu)', 'Melebihi jam kerja standard 35–40 jam/minggu, tetapi di bawah ambang jam kerja panjang WHO/ILO (55 jam/minggu).']
+    : ['ok', 'Dalam julat standard (40 jam/minggu atau kurang)', 'Jam kerja standard rujukan WHO/ILO ialah 35–40 jam/minggu.'];
+    el.innerHTML = `<div class="ds-hd"><b>Beban kerja 30 hari</b><span>${a.kod || a.nama}</span></div>
     <p class="mut" style="margin:0 0 6px">Setara <b>${mgu.toFixed(0)} jam/minggu</b> · <b>${(jam / std).toFixed(1)}×</b> pekerja penuh masa</p>
     ${BM.map(([n, v]) => bar(n, v)).join('')}
     ${bar('Anggaran beban anda', jam, kls)}
-    ${mgu >= 55 ? '<p class="nt">Menurut kajian WHO dan ILO, bekerja 55 jam atau lebih seminggu dikaitkan dengan risiko strok 35% lebih tinggi, penyakit jantung iskemia 17% lebih tinggi, dan risiko kematian pramatang.</p>' : ''}
-    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran jam kerja bersih daripada log punch 30 hari terakhir (12 jam punch ditolak 2 jam rehat = 10 jam/syif).${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>`;
+    <p class="nt ${rs[0]}"><b>${rs[1]}</b><br>${rs[2]}</p>
+    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran jam kerja bersih daripada log punch 30 hari terakhir (12 jam punch ditolak 2 jam rehat = 10 jam/syif).${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>
+    <p class="mut" style="font-size:.72rem;margin:6px 0 0">Angka risiko ialah purata kajian populasi bagi pendedahan berpanjangan, bukan ramalan untuk individu, dan anggaran di sini hanya berdasarkan 30 hari. Sumber: <a href="https://www.who.int/news/item/17-05-2021-long-working-hours-increasing-deaths-from-heart-disease-and-stroke-who-ilo" target="_blank" rel="noopener">WHO/ILO 2021</a> · <a href="https://doi.org/10.1016/j.envint.2021.106595" target="_blank" rel="noopener">Environment International 154:106595</a></p>`;
 }
 
 function aiMasaStesen(id) { // jumlah masa mengikut stesen
