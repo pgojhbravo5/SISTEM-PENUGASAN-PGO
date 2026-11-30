@@ -1060,7 +1060,7 @@ const MIN = 3; // minimum anggota bertugas
 // ===== Pagar lokasi: Punch In hanya dalam radius dari Ibu Pejabat =====
 const GEO = {
   aktif: true,
-  lat: 0, lng: 0,       // ISI koordinat Ibu Pejabat dari Langkah 0. Jika 0, pagar dimatikan.
+  lat: 1.5235709620295386, lng: 103.75959345300714, // koordinat Ibu Pejabat. Jika 0, pagar dimatikan.
   radius: 1000,         // meter
   ketepatanMaks: 300,   // bacaan GPS kurang tepat daripada ini diabaikan (meter)
   keluarSahkan: 2,      // bilangan bacaan berturut-turut di luar kawasan sebelum auto Punch Out
@@ -1510,7 +1510,11 @@ async function geoAutoOut(j) {
   geoSedangOut = true;
   try {
     const {error} = await db.from('punch').insert({anggota_id: me.id, jenis: 'OUT', stesen: null});
-    if (!error) { toast(`Auto Punch Out: anda ${(j / 1000).toFixed(1)} km dari Ibu Pejabat (had ${GEO.radius / 1000} km)`); beep(300); }
+    if (!error) {
+      toast(`Auto Punch Out: anda ${(j / 1000).toFixed(1)} km dari Ibu Pejabat (had ${GEO.radius / 1000} km)`); beep(300);
+      geoLuar = 0;
+      await load(); // kemas status dahulu supaya Punch Out tidak direkod berulang
+    }
   } finally { geoSedangOut = false; }
 }
 // ===== Peta Punch In (Leaflet + OpenStreetMap) =====
