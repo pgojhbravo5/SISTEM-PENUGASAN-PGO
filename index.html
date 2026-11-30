@@ -2067,7 +2067,7 @@ function bebanKerja() {
   if (!a) { el.style.display = 'none'; return; }
   el.style.display = 'block';
   const now = Date.now();
-  const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5;
+  const jam = aiTindih(aiSesi(a.id), now - 30 * 864e5, now) / 36e5 * (10 / 12); // 12 jam punch tolak 2 jam rehat = 10 jam kerja
   const mgu = jam / 30 * 7, std = 40 * 52 / 12;
   const BM = [['Penuh masa (40 jam/minggu)', 40], ['45 jam/minggu', 45], ['Beban berat (60 jam/minggu)', 60], ['Beban melampau (80 jam/minggu)', 80]]
     .map(([n, h]) => [n, h * 52 / 12]);
@@ -2079,7 +2079,7 @@ function bebanKerja() {
     ${BM.map(([n, v]) => bar(n, v)).join('')}
     ${bar('Anggaran beban anda', jam, kls)}
     ${mgu >= 55 ? '<p class="nt">Menurut kajian WHO dan ILO, bekerja 55 jam atau lebih seminggu dikaitkan dengan risiko strok 35% lebih tinggi, penyakit jantung iskemia 17% lebih tinggi, dan risiko kematian pramatang.</p>' : ''}
-    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran daripada log punch 30 hari terakhir.${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>`;
+    <p class="mut" style="font-size:.75rem;margin:8px 0 0">Anggaran jam kerja bersih daripada log punch 30 hari terakhir (12 jam punch ditolak 2 jam rehat = 10 jam/syif).${logs.length >= 300 ? ' Sistem hanya baca 300 log terkini, jadi rekod lama mungkin tidak lengkap.' : ''}</p>`;
 }
 
 function aiMasaStesen(id) { // jumlah masa mengikut stesen
