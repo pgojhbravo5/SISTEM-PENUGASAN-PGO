@@ -727,6 +727,8 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
   <div class="cf">
     <button id="chatImg" class="ic" type="button" aria-label="Hantar gambar"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>
     <input id="chatFile" type="file" accept="image/*" hidden>
+    <button id="chatCamBtn" class="ic" type="button" aria-label="Ambil gambar"><svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2.5h7L17 8.5h3v10H4z"/><circle cx="12" cy="13.2" r="3.2"/></svg></button>
+    <input id="chatCam" type="file" accept="image/*" capture="environment" hidden>
     <input id="chatIn" placeholder="Tulis mesej..." maxlength="500" autocomplete="off" enterkeyhint="send">
     <button id="chatBatal" class="ic" type="button" aria-label="Batal rakaman" style="display:none"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <button id="chatMic" class="ic" type="button" aria-label="Rakam suara"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
@@ -874,7 +876,7 @@ const KAMUS_EN = [
   ['Hantar notifikasi', 'Send notification'], ['Mesej untuk semua anggota', 'Message for all members'], ['Hantar', 'Send'],
   ['Giliran anda: kini bertugas di {0}', 'Your turn: you are now on duty at {0}'], ['Anggota bertugas tinggal {0}, kurang daripada minimum {1}', 'Only {0} members on duty, below the minimum of {1}'],
   ['Status pengguna', 'User status'], ['Live = app sedang dibuka & tersambung ke sistem.', 'Live = app is open and connected to the system.'], ['Live sekarang (', 'Live now ('], ['Offline (ada ID) (', 'Offline (has ID) ('], ['Tiada ID (', 'No ID ('], ['Memuat...', 'Loading...'], ['Tiada', 'None'],
-  ['Chat kumpulan', 'Group chat'], ['Batal balas', 'Cancel reply'], ['Hantar gambar', 'Send image'], ['Tulis mesej...', 'Write a message...'], ['Batal rakaman', 'Cancel recording'], ['Rakam suara', 'Record voice'],
+  ['Chat kumpulan', 'Group chat'], ['Batal balas', 'Cancel reply'], ['Hantar gambar', 'Send image'], ['Ambil gambar', 'Take photo'], ['Tulis mesej...', 'Write a message...'], ['Batal rakaman', 'Cancel recording'], ['Rakam suara', 'Record voice'],
   ['Pratonton gambar', 'Image preview'], ['Tambah kapsyen (pilihan)...', 'Add a caption (optional)...'], ['Gambar', 'Image'], ['📷 Gambar', '📷 Image'], ['🎤 Mesej suara', '🎤 Voice message'],
   ['Tidak berbunyi? Buka audio', 'No sound? Open audio'], ['Padam mesej', 'Delete message'], ['Padam', 'Delete'], ['Belum ada mesej. Mulakan perbualan!', 'No messages yet. Start the conversation!'], ['Membalas {0}', 'Replying to {0}'],
   ['Chat belum sedia. Jalankan SQL chat di Supabase dahulu.', 'Chat is not ready. Run the chat SQL in Supabase first.'],
@@ -3017,6 +3019,7 @@ function kecilkan(file, maks = 1280) { // kecilkan gambar sebelum muat naik
   });
 }
 $('#chatImg').onclick = () => $('#chatFile').click();
+$('#chatCamBtn').onclick = () => $('#chatCam').click();
 // Pilih gambar → pratonton + kapsyen → hantar
 let gbSedia = null; // {blob, url}
 function gbTutup() {
@@ -3024,7 +3027,7 @@ function gbTutup() {
   gbSedia = null;
   $('#gbPratonton').classList.remove('on'); $('#gbImej').removeAttribute('src'); $('#gbKapsyen').value = '';
 }
-$('#chatFile').onchange = async e => {
+$('#chatFile').onchange = $('#chatCam').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
   try {
