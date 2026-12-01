@@ -1408,8 +1408,9 @@ async function punch(jenis, st) {
   if (jenis === 'IN') {
     if (!st) return alert('Pilih stesen dahulu');
     if (!(last[me.id] && last[me.id].jenis === 'IN')) { // Punch In baharu sahaja, bukan Tukar stesen
-      semakGeo(); // cuba ambil lokasi di latar sahaja, tidak menyekat Punch In
-    }
+      // tunggu GPS maksimum 4 saat; jika tiada, Punch In diteruskan tanpa lokasi
+      await Promise.race([semakGeo(), new Promise(r => setTimeout(r, 4000))]);
+        }
     if (menungguList().some(a => a.id !== me.id && last[a.id].stesen === st)) return alert('Stesen ini sudah ada orang yang menunggu. Pilih stesen lain.');
     const diduduki = bertugas().some(a => a.id !== me.id && last[a.id].stesen === st);
     if (diduduki && bertugas().some(a => a.id === me.id)) return alert('Stesen ini sedang diduduki. Pilih stesen yang kosong.');
@@ -1497,7 +1498,7 @@ function geoPantau() { // dipanggil dari render()
       if (c.accuracy > GEO.ketepatanMaks) return;
       const j = jarakM(c.latitude, c.longitude, GEO.lat, GEO.lng);
       geoLuar = j > GEO.radius ? geoLuar + 1 : 0;
-      if (j <= GEO.radius) isiLokasi(c);
+      isiLokasi(c);
       // auto Punch Out dimatikan: Punch In tidak lagi bergantung pada lokasi
     }, () => {}, {enableHighAccuracy: true, maximumAge: 10000, timeout: 30000});
   } else if (!dalam && geoWatch !== null) {
