@@ -473,6 +473,19 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
 /* ===== Last Online ===== */
 .who .lo{display:block;font-size:.72rem;color:var(--mut)}
 .who .lo span{font-size:inherit;color:inherit}
+/* ===== Tugas W.Station ===== */
+#tugasAlert{display:none;position:fixed;top:0;left:0;right:0;z-index:4;max-height:45vh;overflow-y:auto;background:var(--pri);color:#fff;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;box-shadow:var(--sh)}
+.tg-r{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:616px;margin-inline:auto;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.25);font-size:.84rem}
+.tg-r:last-child{border:0}
+.tg-r>div{min-width:0;overflow-wrap:anywhere}
+.tg-r button{width:auto;flex:none;margin:0;padding:8px 12px;font-size:.8rem}
+#tugasAlert button{background:#fff;color:var(--pri);border:0}
+#tugasSaya .tg-r{border-color:var(--ln)}
+.tg-st{margin-top:12px;padding:5px 10px;border-radius:10px;background:var(--field);font-weight:700;font-size:.85rem}
+.tg-st.me{color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+#tugasSaya button{background:var(--pri);color:#fff;border:0}
+[data-device=desktop] #tugasAlert{left:252px}
+@media print{#tugasAlert{display:none!important}#app{padding-top:0!important}}
 </style>
 <script>
 // Auto-detect peranti: desktop = skrin >=1024px + tetikus/trackpad. Paksa ujian: ?view=desktop atau ?view=mobile
@@ -587,6 +600,7 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
 </div>
 
 <div id="app">
+  <div id="tugasAlert" role="region" aria-label="Tugas stesen"></div>
 
 <!-- TAB 1: Syif PGO Johor + Stesen saya -->
 <section id="t1" class="tab on">
@@ -618,6 +632,8 @@ body.chat #aiLaunch,body.chat #aiBubble,body.chat #aiPanel,body.chat .kredit{dis
 <div class="card">
   <div class="sh"><div><span class="mut">Stesen saya</span><div id="stesenSaya" class="big" style="font-size:1.8rem;margin-top:2px">-</div></div><span id="krit" class="chip"></span></div>
   <div id="rehatSaya" class="slot2"></div>
+  <h2 style="margin-top:18px">Tugas stesen</h2>
+  <div id="tugasSaya"></div>
   <h2 style="margin-top:18px">Dalam Stesen</h2>
   <div id="penugasan" class="pn"></div>
 </div>
@@ -968,7 +984,15 @@ const KAMUS_EN = [
   ['Masa Punch Out di luar julat sesi', 'Punch Out time is outside the session range'],
   ['Masa Punch Out tidak dapat disimpan. Semak trigger pada jadual punch', 'Punch Out time could not be saved. Check triggers on the punch table'],
   ['Bertugas tetapi belum ada lokasi: {0}', 'On duty but no location yet: {0}'],
-  ['Selamat pagi', 'Good morning'], ['Selamat tengah hari', 'Good afternoon'], ['Selamat petang', 'Good afternoon'], ['Selamat malam', 'Good evening']
+  ['Selamat pagi', 'Good morning'], ['Selamat tengah hari', 'Good afternoon'], ['Selamat petang', 'Good afternoon'], ['Selamat malam', 'Good evening'],
+  // Tugas W.Station
+  ['Tugas stesen', 'Station tasks'], ['Tugas', 'Task'], ['Lapor', 'Report'], ['WAKTU LAPOR', 'REPORT TIME'], ['LEWAT', 'LATE'], ['SEKARANG', 'NOW'],
+  ['diakui', 'acknowledged'], ['sepanjang syif', 'whole shift'], ['Tiada tugas', 'No tasks'],
+  ['akan datang', 'upcoming'], ['tamat', 'ended'], ['tiada petugas', 'unassigned'],
+  ['Tugas {0} bermula 5 minit lagi: {1}', 'Task at {0} starts in 5 minutes: {1}'],
+  ['Tugas {0} perlu dibuat sekarang: {1}', 'Task at {0} is due now: {1}'],
+  ['Tugas {0} LEWAT, ingatkan {1}: {2}', 'Task at {0} is LATE, remind {1}: {2}'],
+  ['Gagal acknowledge: {0}', 'Acknowledge failed: {0}'], ['Ditolak, semak Punch In dan stesen anda', 'Rejected, check your Punch In and station']
 ];
 
 (() => {
@@ -1372,6 +1396,7 @@ const tgSaya = !!me && tg.has(me.id);
   $('#bOut').style.display = dalam ? 'block' : 'none';
   pilihanStesen();
   stesen();
+  ingatTugas();
   timer();
   geoPantau();
   petaRender();
@@ -1665,8 +1690,9 @@ async function daftarPush() { // dipanggil setiap kali log masuk atau buka app; 
 
 // ===== Realtime =====
 function langgan() {
+  ackMuat();
   db.channel('pgo')
-    .on('postgres_changes', {event: '*', schema: 'public', table: 'punch'}, p => {
+  .on('postgres_changes', {event: '*', schema: 'public', table: 'punch'}, p => {
       if (p.eventType !== 'INSERT') return load();
       const sblmTunggu = !!me && menungguList().some(a => a.id === me.id);
       logs.unshift(p.new); logs.sort((a, b) => new Date(b.masa) - new Date(a.masa)); // pembetulan boleh bertarikh lampau
@@ -1679,7 +1705,9 @@ function langgan() {
     })
     .on('postgres_changes', {event: '*', schema: 'public', table: 'anggota'}, load)
     .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'notifikasi'}, p => notify(p.new))
+    .on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'ack_tugas'}, p => { ack[p.new.kunci] = 1; ingatTugas(); stesen(); })
     .subscribe(s => {
+      if (s === 'SUBSCRIBED') ackMuat(); // kejar rekod terlepas selepas sambung semula
       $('#conn').textContent = s === 'SUBSCRIBED' ? '● Live' : '○ ' + s;
       $('#conn').className = s === 'SUBSCRIBED' ? 'ok' : 'mut';
     });
@@ -1889,7 +1917,33 @@ const KRITIKAL = {
   'MERS 1': ['1800-2000', '0400-0600'],
   'MERS 2': []
 };
+// [syif, mula, tamat, tugas, lapor, oleh]
+const TUGAS = {
+  'PGO': [
+    ['Siang','0800','0900','Laporan keanggotaan PGO Telegram',1],
+    ['Siang','0800','1000','Laporan keanggotaan PO3 PGOK',1],
+    ['Siang','0800','1000','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
+    ['Siang','1500','1600','Hantar laporan MTL',1],
+    ['Malam','2000','2100','Laporan keanggotaan PGO Telegram',1],
+    ['Malam','2000','2200','Laporan keanggotaan PO3 PGOK',1],
+    ['Malam','2000','2200','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
+    ['Malam','2300','2359','Hantar laporan MTL',1]
+  ],
+  'RT': [
+    ['Siang','0800','0900','Semak data status jentera',0],
+    ['Siang','0800','1000','Screenshot laporan data jentera',1],
+    ['Malam','2000','2100','Semak data status jentera',0],
+    ['Malam','2000','2200','Screenshot laporan data jentera',1]
+  ],
+  'SPI':    [['Siang','0800','2000','Semak kemaskini PO8',0], ['Malam','2000','0800','Semak kemaskini PO8',0]],
+  'MERS 1': [['Siang','0800','2000','Dispatch dan key in case',0], ['Malam','2000','0800','Dispatch dan key in case',0]],
+  'MERS 2': [['Siang','0800','2000','Tulis buku laporan dan backup MERS 1',0], ['Malam','2000','0800','Tulis buku laporan dan backup MERS 1',0]]
+};
+const COVER = {4: {'MERS 2': ['RT']}, 3: {'SPI': ['RT', 'PGO'], 'MERS 2': ['RT']}};
+const ack = {};
+let ackSedia = false;
 const jf = h => h.slice(0, 2) + ':' + h.slice(2);
+
 const mnt = h => +h.slice(0, 2) * 60 + +h.slice(2, 4);
 const dalamSlot = (jenis, a) => (a >= 480 && a < 1200) === (jenis === 'Siang');
 
@@ -1937,9 +1991,9 @@ function stesen() {
   const kr = $('#krit');
   if (menungguList().some(a => a.id === me.id)) {
     $('#stesenSaya').textContent = last[me.id].stesen + ' · menunggu';
-    kr.className = 'chip wt'; kr.textContent = 'Menunggu giliran'; $('#rehatSaya').innerHTML = ''; return;
+    kr.className = 'chip wt'; kr.textContent = 'Menunggu giliran'; $('#rehatSaya').innerHTML = ''; $('#tugasSaya').innerHTML = ''; return;
   }
-  if (!st) { kr.className = 'chip'; kr.textContent = 'Punch In dahulu'; $('#rehatSaya').innerHTML = ''; return; }
+  if (!st) { kr.className = 'chip'; kr.textContent = 'Punch In dahulu'; $('#rehatSaya').innerHTML = ''; $('#tugasSaya').innerHTML = ''; return; }
   const c = new Date(now), cur = c.getHours() * 60 + c.getMinutes();
   const kritis = (KRITIKAL[st] || []).some(w => {
     const a = mnt(w.slice(0, 4)), b = mnt(w.slice(5));
@@ -1950,6 +2004,22 @@ function stesen() {
     const tp = x.j.startsWith('Ganti') ? 'ganti' : x.j.toLowerCase(), sl = now >= x.e ? ' selesai' : now >= x.s ? ' kini' : '';
     return `<div class="tl ${tp}${sl}"><small>${x.j}${now >= x.e ? ' · selesai' : now >= x.s ? ' · sekarang' : ''}</small><b>${jf(x.a)}–${jf(x.b)}</b></div>`;
   }).join('') || '<span class="mut">Tiada slot rehat</span>';
+  const semuaTugas = tugasSemasa(p, now);
+  const tgHtml = STESEN_SEMUA.map(s => {
+    const senarai = semuaTugas.filter(x => x.s === s);
+    if (!senarai.length) return '';
+    return `<div class="tg-st${s === st ? ' me' : ''}">${s}</div>` + senarai.map(x => {
+      const perlu = x.status === 'aktif' || x.status === 'lewat';
+      const tanda = {aktif: 'SEKARANG', lewat: 'LEWAT', siap: 'diakui', rujuk: 'sepanjang syif', akan: 'akan datang'}[x.status]
+        || (x.pem.length ? 'tamat' : 'tiada petugas');
+      const cls = x.status === 'lewat' ? 'k' : x.status === 'aktif' ? 'wt' : x.status === 'siap' ? 'g' : '';
+      const cover = x.pem.some(a => p.map[a.id] !== s) ? [...new Set(x.pem.map(a => p.map[a.id]))].join(', ') : '';
+      return `<div class="tg-r"><div><b>${x.lapor ? 'Lapor' : 'Tugas'}</b> <span>${jf(x.a)}–${jf(x.b)}</span> <span class="chip ${cls}">${tanda}</span><br>
+        <span data-asal>${esc(x.n)}</span>${cover ? ` <span class="mut">(cover: ${esc(cover)})</span>` : ''}</div>${perlu ? butangAck(x, p) : ''}</div>`;
+    }).join('');
+  }).join('') || '<span class="mut">Tiada tugas</span>';
+  const elT = $('#tugasSaya');
+  if (elT._html !== tgHtml || !elT.innerHTML) { elT._html = tgHtml; elT.innerHTML = tgHtml; }
 }
 
 const dingat = new Set();
@@ -1975,6 +2045,85 @@ function ingatRehat() { // notifikasi 5 minit sebelum dan bila tamat
     }
   });
 }
+
+// ===== Tugas W.Station =====
+function pemilik(s, p, oleh) {
+  const di = x => p.ons.filter(a => p.map[a.id] === x);
+  const sendiri = di(s);
+  if (sendiri.length) return sendiri;
+  let c = (COVER[p.ons.length] || {})[s] || [];
+  if (oleh && c.includes(oleh)) c = [oleh];
+  return c.flatMap(di);
+}
+function statusTugas(x, now) {
+  if (ack[x.k]) return 'siap';
+  if (!x.pem.some(a => { const t = tempohTugas(a.id); return t && t.mula <= x.tamat; })) return null;
+  if (now < x.mula) return 'akan';
+  if (x.panjang) return now >= x.mulaS + SLOT - 3600000 ? 'aktif' : 'rujuk';
+  return now < x.tamat ? 'aktif' : 'lewat';
+}
+function tugasSemasa(p, now) { // semua tugas syif semasa berserta status
+  const mulaS = ANCHOR + idx(now) * SLOT, jenis = jenisSlot(now);
+  return STESEN_SEMUA.flatMap(s => (TUGAS[s] || []).filter(t => t[0] === jenis).map(([, a, b, n, lapor, oleh]) => {
+    const [mula, tamat] = slotTs(mulaS, jenis, a, b);
+    const x = {s, a, b, n, lapor, mula, tamat, mulaS, panjang: tamat - mula >= 6 * 3600000,
+      k: `${s}|${a}|${n}@${mulaS}`, pem: pemilik(s, p, oleh)};
+    x.status = statusTugas(x, now);
+    return x;
+  })).sort((x, y) => x.mula - y.mula);
+}
+function butangAck(x, p) { // hanya dipanggil untuk tugas aktif/lewat
+  if (!x.pem.some(a => a.id === me.id)) return `<span>Menunggu ${esc(x.pem.map(a => a.nama).join(', '))}</span>`;
+  const o = p.map[me.id] !== x.s ? p.map[me.id] : '';
+  return `<button type="button" data-ack="${esc(x.k)}" data-st="${esc(x.s)}" data-n="${esc(x.n)}" data-o="${esc(o)}">Acknowledge</button>`;
+}
+async function ackMuat() {
+  const {data, error} = await db.from('ack_tugas').select('kunci').gte('masa', new Date(Date.now() - 3 * 864e5).toISOString());
+  if (error) return console.warn('ack_tugas:', error.message);
+  data.forEach(x => ack[x.kunci] = 1);
+  ackSedia = true;
+  ingatTugas(); stesen();
+}
+function ingatTugas(kitaran) { // kitaran = true hanya daripada setInterval (bunyi + getar)
+  const el = $('#tugasAlert'), now = Date.now(), p = me ? penugasan() : null;
+  const bertugasSaya = !!p && ackSedia && p.ons.some(a => a.id === me.id);
+  const semua = bertugasSaya ? tugasSemasa(p, now) : [];
+  const papar = semua.filter(x => x.status === 'aktif' || x.status === 'lewat')
+    .sort((x, y) => (y.status === 'lewat') - (x.status === 'lewat') || x.mula - y.mula);
+  const html = papar.map(x => {
+    const cover = x.pem.some(a => p.map[a.id] !== x.s) ? [...new Set(x.pem.map(a => p.map[a.id]))].join(', ') : '';
+    return `<div class="tg-r"><div><b>${x.status === 'lewat' ? 'LEWAT' : x.lapor ? 'WAKTU LAPOR' : 'Tugas'}</b> <span>${x.s}</span> <span>${jf(x.a)}–${jf(x.b)}</span><br>
+      <span data-asal>${esc(x.n)}</span>${cover ? ` <small>(cover: ${esc(cover)})</small>` : ''}</div>${butangAck(x, p)}</div>`;
+  }).join('');
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  el.style.display = html ? 'block' : 'none';
+  $('#app').style.paddingTop = html ? el.offsetHeight + 'px' : '';
+
+  let bunyi = false;
+  const sekali = (k, mesej) => { if (!dingat.has(k)) { dingat.add(k); notify({jenis: 'info', mesej}, true); } };
+  semua.forEach(x => {
+    const saya = x.pem.some(a => a.id === me.id), jm = `${jf(x.a)} (${x.s})`;
+    if (saya && x.status === 'akan' && !x.panjang && now >= x.mula - 300000) sekali(x.k + '|awal', `Tugas ${jm} bermula 5 minit lagi: ${x.n}`);
+    if (saya && x.status === 'aktif') sekali(x.k + '|aktif', `Tugas ${jm} perlu dibuat sekarang: ${x.n}`);
+    if (!saya && x.status === 'lewat') sekali(x.k + '|lewat', `Tugas ${jm} LEWAT, ingatkan ${x.pem.map(a => a.nama).join(', ')}: ${x.n}`);
+    if (saya && (x.status === 'aktif' || x.status === 'lewat')) bunyi = true;
+  });
+  if (kitaran && bunyi) { beep(300); navigator.vibrate && navigator.vibrate([200, 100, 200]); }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ack]');
+  if (!b || !me || b.disabled) return;
+  b.disabled = true;
+  const {ack: k, st, n, o} = b.dataset;
+  try {
+    const {data, error} = await db.rpc('ack_tugas_stesen', {p_kunci: k, p_stesen: st, p_tugas: n, p_oleh: o || null, p_anggota: me.id});
+    if (error || !data) throw new Error(error ? error.message : 'Ditolak, semak Punch In dan stesen anda');
+    ack[k] = 1; ingatTugas(); stesen();
+  } catch (err) {
+    b.disabled = false;
+    toast('Gagal acknowledge: ' + (err.message || err));
+  }
+});
 
 const IKON_SESI = {
   Siang: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
@@ -3099,6 +3248,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
     if (chatKini()) kosongkanAppBadge();
     if (chatSedia) chatMuat();
+    if (subscribed) ackMuat();
   }
 }); // kejar mesej yang terlepas
 
@@ -3117,7 +3267,7 @@ $('#bReset').onclick = async e => {
 
 jadual();
 rujukanN(5);
-setInterval(() => { jadual(); ingatan(); ingatRehat(); stesen(); paparSemak(); aiAuto(); }, 30000);
+setInterval(() => { jadual(); ingatan(); ingatRehat(); ingatTugas(true); stesen(); paparSemak(); aiAuto(); }, 30000);
 
 // Ketuk notifikasi alarm / chat: buka skrin alarm atau tab chat
 if ('serviceWorker' in navigator) {
