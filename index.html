@@ -2079,7 +2079,7 @@ function butangAck(x, p) { // hanya dipanggil untuk tugas aktif/lewat
 }
 async function ackMuat() {
   const {data, error} = await db.from('ack_tugas').select('kunci').gte('masa', new Date(Date.now() - 3 * 864e5).toISOString());
-  if (error) return console.warn('ack_tugas:', error.message);
+  if (error) return toast('Gagal baca ack_tugas: ' + error.message);
   data.forEach(x => ack[x.kunci] = 1);
   ackSedia = true;
   ingatTugas(); stesen();
@@ -3267,7 +3267,7 @@ $('#bReset').onclick = async e => {
 
 jadual();
 rujukanN(5);
-setInterval(() => { jadual(); ingatan(); ingatRehat(); ingatTugas(true); stesen(); paparSemak(); aiAuto(); }, 30000);
+setInterval(() => { jadual(); ingatan(); ingatRehat(); ingatTugas(true); stesen(); paparSemak(); aiAuto(); if (subscribed) ackMuat(); }, 30000);
 
 // Ketuk notifikasi alarm / chat: buka skrin alarm atau tab chat
 if ('serviceWorker' in navigator) {
