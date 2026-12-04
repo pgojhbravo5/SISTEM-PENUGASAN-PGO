@@ -1921,23 +1921,37 @@ const KRITIKAL = {
 const TUGAS = {
   'PGO': [
     ['Siang','0800','0900','Laporan keanggotaan PGO Telegram',1],
-    ['Siang','0800','1000','Laporan keanggotaan PO3 PGOK',1],
-    ['Siang','0800','1000','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
-    ['Siang','1500','1600','Hantar laporan MTL',1],
+    ['Siang','0900','1000','Laporan keanggotaan PO3 PGOK',1],
+    ['Siang','0900','1000','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
+    ['Siang','1530','1600','Hantar laporan MTL',1],
+    ['Siang','1900','2000','Key in PO8 spreadsheet (jika ada)',0],
     ['Malam','2000','2100','Laporan keanggotaan PGO Telegram',1],
-    ['Malam','2000','2200','Laporan keanggotaan PO3 PGOK',1],
-    ['Malam','2000','2200','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
-    ['Malam','2300','2359','Hantar laporan MTL',1]
+    ['Malam','2100','2200','Laporan keanggotaan PO3 PGOK',1],
+    ['Malam','2100','2200','Screenshot laporan PO3A ke pegawai penyelia bertugas',1],
+    ['Malam','2330','2359','Hantar laporan MTL',1],
+    ['Malam','0700','0800','Key in PO8 spreadsheet (jika ada)',0]
   ],
   'RT': [
-    ['Siang','0800','0900','Semak data status jentera',0],
-    ['Siang','0800','1000','Screenshot laporan data jentera',1],
-    ['Malam','2000','2100','Semak data status jentera',0],
-    ['Malam','2000','2200','Screenshot laporan data jentera',1]
+    ['Siang','0830','0930','Semak data status jentera',0],
+    ['Siang','0900','1000','Screenshot laporan data jentera',1],
+    ['Siang','1900','2000','Double check jika ada perubahan jentera',0],
+    ['Malam','2030','2130','Semak data status jentera',0],
+    ['Malam','2100','2200','Screenshot laporan data jentera',1],
+    ['Malam','0700','0800','Double check jika ada perubahan jentera',0]
   ],
-  'SPI':    [['Siang','0800','2000','Semak kemaskini PO8',0], ['Malam','2000','0800','Semak kemaskini PO8',0]],
-  'MERS 1': [['Siang','0800','2000','Dispatch dan key in case',0], ['Malam','2000','0800','Dispatch dan key in case',0]],
-  'MERS 2': [['Siang','0800','2000','Tulis buku laporan dan backup MERS 1',0], ['Malam','2000','0800','Tulis buku laporan dan backup MERS 1',0]]
+  'SPI': [
+    ['Siang','1600','2000','Semak kemaskini PO8',0],
+    ['Malam','0600','0800','Semak kemaskini PO8',0],
+    ['Malam','0600','0800','Hantar laporan kira-kira SPI',1]
+  ],
+  'MERS 1': [
+    ['Siang','0800','2000','Dispatch dan key in case',0],
+    ['Malam','2000','0800','Dispatch dan key in case',0]
+  ],
+  'MERS 2': [
+    ['Siang','0800','2000','Tulis buku laporan dan backup MERS 1',0],
+    ['Malam','2000','0800','Tulis buku laporan dan backup MERS 1',0]
+  ]
 };
 const COVER = {4: {'MERS 2': ['RT']}, 3: {'SPI': ['RT', 'PGO'], 'MERS 2': ['RT']}};
 const ack = {};
