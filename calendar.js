@@ -11,7 +11,18 @@
     let shown=new Date();shown.setDate(1);let selected=localDate(new Date()), notes=[],editing=null,ready=false;
     const currentUser=()=>typeof me!=='undefined'?me:null;
     const own=n=>currentUser()&&n.owner_uid===currentUser().user_id; // auth UID ditetapkan semasa simpan
-    function dateTime(n,end=false){return new Date(`${n.tarikh}T${end?n.masa_tamat:n.masa_mula}:00`)}
+    function dateTime(n,end=false){
+     // Supabase TIME lazimnya pulangkan HH:mm:ss; input HTML pula HH:mm.
+     const raw=String(end?n.masa_tamat:n.masa_mula||'').trim();
+     const match=raw.match(/^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/);
+     const date=String(n.tarikh||'').slice(0,10);
+     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!match)throw new Error('Format tarikh atau masa nota tidak sah');
+     const hh=Number(match[1]),mm=Number(match[2]),ss=Number(match[3]||0);
+     if(hh>23||mm>59||ss>59)throw new Error('Masa nota tidak sah');
+     const d=new Date(`${date}T${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`);
+     if(Number.isNaN(d.getTime()))throw new Error('Tarikh nota tidak sah');
+     return d;
+   }
     function calText(n){return `${n.tajuk}${n.keterangan?'\n\n'+n.keterangan:''}\nDicipta oleh: ${n.pencipta||'Anggota'}`}
     function google(n){const fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const u=new URL('https://calendar.google.com/calendar/render');u.searchParams.set('action','TEMPLATE');u.searchParams.set('text',n.tajuk);u.searchParams.set('dates',`${fmt(dateTime(n))}/${fmt(dateTime(n,true))}`);u.searchParams.set('details',calText(n));const a=document.createElement('a');a.href=u.toString();a.target='_blank';a.rel='noopener noreferrer';document.body.appendChild(a);a.click();a.remove()}
     function apple(n){const fmt=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const safe=s=>String(s??'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PGO Johor//Kalendar Nota//MS','BEGIN:VEVENT',`UID:${n.id}@pgo-johor`,`DTSTAMP:${fmt(new Date())}`,`DTSTART:${fmt(dateTime(n))}`,`DTEND:${fmt(dateTime(n,true))}`,`SUMMARY:${safe(n.tajuk)}`,`DESCRIPTION:${safe(calText(n))}`,'END:VEVENT','END:VCALENDAR'].join('\r\n');const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='nota-pgo-'+n.tarikh+'.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
