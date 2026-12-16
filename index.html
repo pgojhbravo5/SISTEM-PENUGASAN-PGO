@@ -1128,6 +1128,7 @@ const db = KONFIG_OK ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 const MSG_KONFIG = 'Tetapan Supabase belum diisi. Isi config.js dan deploy semula.';
 const $ = s => document.querySelector(s);
 let semakan = [], semakanSedia = true;
+let modSuperAdmin = false;
 let anggota = [], logs = [], last = {}, me = null, ac = null, alarmTimer = null, subscribed = false, sibuk = false;
 let chatMsgs = [], chatTdkBaca = 0, chatSedia = false, chatSibuk = false, chatReply = null;
 let logFilter = 'all', fAng = '', fStn = '', fDari = '', fHingga = '', logPrintAll = false; // penapis log & mod cetak penuh
@@ -1213,26 +1214,25 @@ async function boot() {
   if (!session) { $('#login').style.display = 'block'; $('#bomba').style.display = 'block'; $('#app').style.display = 'none'; return; }
   const {data: adminCheck, error: adminError} = await db.rpc('is_super_admin');
   if (adminError) console.warn('Semakan admin:', adminError.message);
-  if (!adminError && adminCheck === true) {
-    if (typeof window.mulaPanelSuperAdmin !== 'function') {
-      alert('Fail admin.js tidak dimuatkan.'); return;
-    }
-    await window.mulaPanelSuperAdmin(); return;
-  }
+  modSuperAdmin = !adminError && adminCheck === true;
+  if (modSuperAdmin && typeof window.mulaPanelSuperAdmin !== 'function') { alert('Fail admin.js tidak dimuatkan.'); return; }
   $('#login').style.display = 'none'; $('#bomba').style.display = 'none'; $('#app').style.display = 'block';
   semakIzin();
   await load();
-  me = anggota.find(a => a.user_id === session.user.id);
+  me = modSuperAdmin ? (anggota[0] || null) : anggota.find(a => a.user_id === session.user.id);
   if (!me) { alert(`Akaun ini belum dipautkan dengan anggota. Anggota dibaca: ${anggota.length}, ID akaun: ${session.user.id}`); return; }
-  $('#kod').textContent = me.kod || me.nama;
+  if (modSuperAdmin) {
+    await window.mulaPanelSuperAdmin();
+    window.adminPilihAnggota = kod => { const a = anggota.find(x => x.kod === kod); if (!a) return; me = a; $('#kod').textContent = 'ADMIN01 · Lihat ' + a.kod; $('#mykump').textContent = a.kumpulan || '-'; render(); rujukanN(Math.min(5, Math.max(3, bertugas().length))); bukaTab('t1'); };
+  }
+  $('#kod').textContent = modSuperAdmin ? 'ADMIN01 · Lihat ' + me.kod : (me.kod || me.nama);
   $('#mykump').textContent = me.kumpulan || '-';
   render();
   rujukanN(Math.min(5, Math.max(3, bertugas().length)));
-  aiMula();
+  if (!modSuperAdmin) aiMula();
   chatMula();
   if (!subscribed) { subscribed = true; langgan(); }
-  daftarPush();
-  presenceMula();
+  if (!modSuperAdmin) { daftarPush(); presenceMula(); }
 }
 // ===== Data =====
 const HARI_LOG = 31;  // 30 hari + 1 hari lebihan untuk sesi yang bermula sebelum julat
@@ -1439,6 +1439,7 @@ function timer() {
 setInterval(timer, 1000);
 
 async function punch(jenis, st) {
+  if (modSuperAdmin) return alert('Paparan ID ialah mod baca sahaja. Gunakan tab Admin untuk pengurusan.');
   if (!me) return;
   if (jenis === 'IN') {
     if (!st) return alert('Pilih stesen dahulu');
@@ -3113,6 +3114,7 @@ async function chatMuat() {
   return true;
 }
 async function chatHantar() {
+  if (modSuperAdmin) return alert('Mod lihat anggota tidak boleh menghantar mesej sebagai anggota.');
   const i = $('#chatIn'), v = i.value.trim();
   if (!v || !me || chatSibuk) return;
   chatSibuk = true; i.value = '';
