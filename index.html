@@ -1211,6 +1211,14 @@ async function boot() {
   if (!db) { $('#lerr').textContent = MSG_KONFIG; return; }
   const {data: {session}} = await db.auth.getSession();
   if (!session) { $('#login').style.display = 'block'; $('#bomba').style.display = 'block'; $('#app').style.display = 'none'; return; }
+  const {data: adminCheck, error: adminError} = await db.rpc('is_super_admin');
+  if (adminError) console.warn('Semakan admin:', adminError.message);
+  if (!adminError && adminCheck === true) {
+    if (typeof window.mulaPanelSuperAdmin !== 'function') {
+      alert('Fail admin.js tidak dimuatkan.'); return;
+    }
+    await window.mulaPanelSuperAdmin(); return;
+  }
   $('#login').style.display = 'none'; $('#bomba').style.display = 'none'; $('#app').style.display = 'block';
   semakIzin();
   await load();
@@ -3303,5 +3311,6 @@ window.addEventListener('beforeunload', () => {
 boot();
 </script>
 <script src="calendar.js"></script>
+<script src="admin.js"></script>
 </body>
 </html>
